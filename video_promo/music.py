@@ -39,13 +39,22 @@ while t<total:
         e,tt=env(.06,.001,.015); hn=np.random.randn(len(tt)); hn=np.diff(hn,prepend=0)
         add(hn*e*.05,t+b*beat+beat/2,pan=.4)
     t+=bar; k+=1
-# whooshes at transitions
+# transition sounds
+SOFT = len(sys.argv) > 3 and sys.argv[3] == 'soft'
 for tr in trans:
-    L=.7; tt=np.arange(int(L*SR))/SR; nz=np.random.randn(len(tt))
-    # simple moving-avg lowpass with changing width -> sweep
-    shape=np.sin(np.pi*tt/L)**2
-    sw=np.convolve(nz,np.ones(6)/6,'same')-np.convolve(nz,np.ones(40)/40,'same')
-    add(sw*shape*.35,tr-.45)
+    if SOFT:
+        # gentle chime: two soft bell tones + very low, airy swell
+        for m, dt, g in ((88, 0.0, .10), (95, .07, .06)):
+            e, tt = env(1.2, .004, .35); f = note(m)
+            add((np.sin(2*np.pi*f*tt) + .25*np.sin(2*np.pi*2.01*f*tt)) * e * g, tr - .05 + dt, pan=-.2 if dt else .2)
+        L = .6; tt = np.arange(int(L*SR))/SR; nz = np.random.randn(len(tt))
+        air = np.convolve(nz, np.ones(120)/120, 'same')
+        add(air * np.sin(np.pi*tt/L)**2 * .6, tr - .35)
+    else:
+        L=.7; tt=np.arange(int(L*SR))/SR; nz=np.random.randn(len(tt))
+        shape=np.sin(np.pi*tt/L)**2
+        sw=np.convolve(nz,np.ones(6)/6,'same')-np.convolve(nz,np.ones(40)/40,'same')
+        add(sw*shape*.35,tr-.45)
 # final hit
 e,tt=env(2.5,.003,.9); add(sum(np.sin(2*np.pi*note(m)*tt) for m in [48,60,64,67,72])*e*.08,total-4.2)
 # fade
