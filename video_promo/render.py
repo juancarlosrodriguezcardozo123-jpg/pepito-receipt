@@ -24,6 +24,18 @@ IMG_RAW2 = load('fbecc62a-image.jpg')   # raw, several trays
 IMG_RAW3 = load('06739a8b-image.jpg')   # raw close-up
 IMG_BAKE1 = load('f60e29fb-image.jpg')  # baked, sharp
 IMG_BAKE2 = load('aec496bf-image.jpg')  # baked, close
+LOGO = Image.open('logo.png').convert('RGBA')
+def logo_sized(S):
+    return LOGO.resize((S, round(S * LOGO.height / LOGO.width)), Image.LANCZOS)
+def with_shadow(l, r=14, a=.6, off=(0, 12)):
+    pad = r * 3
+    base = Image.new('RGBA', (l.width + pad * 2, l.height + pad * 2), (0, 0, 0, 0))
+    sh = Image.new('RGBA', l.size, (0, 0, 0, 255)); sh.putalpha(l.split()[3].point(lambda v: int(v * a)))
+    base.alpha_composite(sh, (pad + off[0], pad + off[1])); base = base.filter(ImageFilter.GaussianBlur(r))
+    base.alpha_composite(l, (pad, pad)); return base
+LOGO_INTRO = with_shadow(logo_sized(400))
+LOGO_OUT = logo_sized(600)
+LOGO_WM = with_shadow(logo_sized(170), 8, .5, (0, 6))
 VFRAMES = sorted(glob.glob('vf/*.jpg'))
 VCACHE = {}
 
@@ -162,6 +174,22 @@ T_O2 = text_layer('ALMOJÁBANAS', F_BLACK, 106, fill=GOLD, tracking=2, stroke=4,
 T_O3 = text_layer('¡Pide la tuya hoy!', F_SERIF, 78, fill=CREAM)
 T_O4 = pill('HAZ TU PEDIDO', 62, tracking=6, padx=60, pady=28)
 T_O5 = text_layer('Porciones individuales  •  Por encargo', F_SEMI, 40, fill=CREAM)
+def phone_layer():
+    num = text_layer('310 232 2809', F_BLACK, 92, fill=CREAM, tracking=3)
+    D = 112
+    ic = Image.new('RGBA', (D, D), (0, 0, 0, 0)); dr = ImageDraw.Draw(ic)
+    dr.ellipse((0, 0, D - 1, D - 1), fill=GOLD + (255,))
+    fi = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 66)
+    dr.text((D / 2, D / 2 + 2), '\u260E', font=fi, fill=BROWN, anchor='mm')
+    gap = 26
+    lay = Image.new('RGBA', (D + gap + num.width, max(D, num.height)), (0, 0, 0, 0))
+    lay.alpha_composite(ic, (0, (lay.height - D) // 2))
+    lay.alpha_composite(num, (D + gap, (lay.height - num.height) // 2 + 4))
+    return lay
+T_PHONE = phone_layer()
+T_PHONE_LBL = text_layer('PEDIDOS  •  LLAMA O ESCRIBE', F_BOLD, 38, fill=GOLD, tracking=6)
+T_PHONE_SM = pill('PEDIDOS: 310 232 2809', 40, tracking=2, padx=34, pady=16)
+
 
 # ---------- scenes: each returns RGBA frame for local time lt (seconds) ----------
 def finish(img):
@@ -170,6 +198,10 @@ def finish(img):
 def s1(lt, d):  # intro: baked hero
     f = finish(warm(kenburns(IMG_BAKE1, lt / d, 1.05, 1.32, .5, .55, .48, .5)))
     f.alpha_composite(G_BOTTOM); f.alpha_composite(G_TOP)
+    if lt > .1:
+        p = (lt - .1) / .8
+        rl = LOGO_INTRO.rotate(-200 * (1 - ease_out_cubic(p)), Image.BICUBIC)
+        place(f, rl, W / 2, 360, clamp(p * 2.5) * clamp((d - lt) / .3), ease_out_back(p) * (1 + .02 * math.sin(lt * 4)))
     anim(f, T_TAG, W / 2, 1180, lt, .25, d, 'drop', .45)
     anim(f, T_TORTA, W / 2, 1330, lt, .45, d, 'up')
     anim(f, T_ALMO, W / 2, 1480, lt, .7, d, 'pop', .6)
@@ -205,6 +237,7 @@ def s5(lt, d):  # baked close, zoom out
     anim(f, T_S5a, W / 2, 1350, lt, .3, d, 'pop')
     anim(f, T_S5b, W / 2, 1490, lt, .65, d, 'up')
     anim(f, T_S5c, W / 2, 1630, lt, 1.0, d, 'up')
+    anim(f, T_PHONE_SM, W / 2, 1760, lt, 1.4, d, 'up')
     return f
 
 def s6(lt, d):  # split before / after with sliding divider
@@ -234,30 +267,27 @@ def s7(lt, d):  # outro / CTA
     z = 1 + .05 * lt / d
     f = finish(BG_OUT.resize((round(W * z), round(H * z)), Image.BILINEAR).crop(
         (round((W * z - W) / 2), round((H * z - H) / 2), round((W * z - W) / 2) + W, round((H * z - H) / 2) + H)))
-    # circular product badge
-    S = 640
-    ph = kenburns(IMG_BAKE1, .3, 1.6, 1.6, .5, .55, .5, .55).resize((S, round(S * H / W)))
-    ph = ph.crop((0, (ph.height - S) // 2, S, (ph.height - S) // 2 + S))
-    m = Image.new('L', (S, S), 0); ImageDraw.Draw(m).ellipse((0, 0, S - 1, S - 1), fill=255)
-    badge = Image.new('RGBA', (S + 40, S + 40), (0, 0, 0, 0))
-    ImageDraw.Draw(badge).ellipse((0, 0, S + 39, S + 39), fill=GOLD + (255,))
-    ph = ph.convert('RGBA'); ph.putalpha(m); badge.alpha_composite(ph, (20, 20))
-    rot = -6 + 12 * ease_out_cubic(lt / 1.0)
-    bl = badge.rotate(rot, Image.BICUBIC, expand=True)
-    anim(f, bl, W / 2, 600, lt, .1, d + 1, 'pop', .7)
-    anim(f, T_O1, W / 2, 1040, lt, .45, d + 1, 'up')
-    anim(f, T_O2, W / 2, 1185, lt, .65, d + 1, 'pop')
-    anim(f, T_O3, W / 2, 1340, lt, 1.0, d + 1, 'up')
-    if lt > 1.35:
-        pulse = 1 + .045 * math.sin((lt - 1.35) * 2 * math.pi * 1.3)
-        p = (lt - 1.35) / .55
-        place(f, T_O4, W / 2, 1530, clamp(p * 2), ease_out_back(p) * pulse)
-    anim(f, T_O5, W / 2, 1690, lt, 1.8, d + 1, 'up')
+    # logo spins in
+    p = (lt - .1) / .9
+    if p > 0:
+        rl = LOGO_OUT.rotate(-360 * (1 - ease_out_cubic(p)), Image.BICUBIC, expand=False)
+        glow = 1 + .025 * math.sin(lt * 3)
+        place(f, with_shadow(rl, 18, .65, (0, 16)), W / 2, 500, clamp(p * 2.5), ease_out_back(p) * glow)
+    anim(f, T_O1, W / 2, 900, lt, .5, d + 1, 'up')
+    anim(f, T_O2, W / 2, 1020, lt, .7, d + 1, 'pop')
+    anim(f, T_O3, W / 2, 1150, lt, 1.0, d + 1, 'up')
+    if lt > 1.3:
+        pulse = 1 + .045 * math.sin((lt - 1.3) * 2 * math.pi * 1.3)
+        p = (lt - 1.3) / .55
+        place(f, T_O4, W / 2, 1300, clamp(p * 2), ease_out_back(p) * pulse)
+    anim(f, T_PHONE_LBL, W / 2, 1455, lt, 1.7, d + 1, 'up')
+    anim(f, T_PHONE, W / 2, 1560, lt, 1.9, d + 1, 'pop', .6)
+    anim(f, T_O5, W / 2, 1700, lt, 2.3, d + 1, 'up')
     return f
 
 # timeline: (fn, duration, transition-into-next)
 SCENES = [(s1, 3.6, 'zoom'), (s2, 3.0, 'whip'), (s3, 3.0, 'flash'), (s4, 4.6, 'circle'),
-          (s5, 3.2, 'slide'), (s6, 3.0, 'zoom'), (s7, 4.6, None)]
+          (s5, 3.2, 'slide'), (s6, 3.0, 'zoom'), (s7, 5.8, None)]
 TR = .5
 starts = []; t = 0
 for fn, d, tr in SCENES:
@@ -312,6 +342,9 @@ def render(t):
         prev = scene_at(k - 1, t)
         f = transition(SCENES[k - 1][2], prev, f, (t - starts[k]) / TR)
     f = f.copy(); f.alpha_composite(VIGNETTE)
+    wa = clamp((t - starts[1] - .2) / .4) * clamp((starts[6] + .1 - t) / .4)
+    if 0 < wa and SCENES[k][0] is not s6:
+        place(f, LOGO_WM, W - 125, 145, wa * .95)
     # global fade in / out
     if t < .35: f = Image.blend(Image.new('RGBA', (W, H), (0, 0, 0, 255)), f, t / .35)
     if t > TOTAL - .5: f = Image.blend(f, Image.new('RGBA', (W, H), (0, 0, 0, 255)), clamp((t - (TOTAL - .5)) / .5))
