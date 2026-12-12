@@ -110,6 +110,10 @@ if VOICE:
     add(voice, v, VO)
 duck = 1 - .55 * speaking if VOICE else np.ones(n)
 mix = voice * 1.0 + mus * .45 * duck + amb * .9 * (1 - .4 * speaking if VOICE else 1) + sfx
+if VOICE:
+    bed = mix - voice; sp = speaking > .9
+    r = lambda x: 20 * np.log10(np.sqrt(np.mean(x[sp] ** 2)) + 1e-9)
+    print('voz %.1f dB | fondo mientras habla %.1f dB' % (r(voice), r(bed)))
 mix[int(TOTAL * SR):] = 0
 fo = int(.6 * SR); e = int(TOTAL * SR); mix[e - fo:e] *= np.linspace(1, 0, fo)
 mix = mix / (np.abs(mix).max() + 1e-6) * .95
