@@ -41,6 +41,7 @@ def env(L, a=.005, d=.3):
 # ---------- 1. real sound from the clips (mixer, room, street) ----------
 amb = np.zeros(n)
 def place_clip(name, t, dur, speed=1., gain=1.):
+    if not KEEP_CLIP_AUDIO: return
     a = load_wav(f'{SEG}/{name}.wav')
     rms = np.sqrt(np.mean(a ** 2)) + 1e-6
     a = a / rms * 0.05  # normalize loudness
@@ -50,6 +51,7 @@ def place_clip(name, t, dur, speed=1., gain=1.):
     s = np.interp(idx, np.arange(len(a)), a)
     add(amb, fade(s), t, gain)
 C = CUTS
+KEEP_CLIP_AUDIO = os.environ.get('CLIP_AUDIO', '0') == '1'  # off: no original sound from the clips
 place_clip('night', C[0], C[1] - C[0] + .3, 5.2 / 6.3, .5)
 place_clip('cheese', C[1], C[2] - C[1] + .3, 1, 1)
 place_clip('flour', C[2], 2.0 + .1); place_clip('corn', C[2] + 2.0, 2.1); place_clip('mix', C[2] + 4.0, C[3] - C[2] - 4 + .3)
