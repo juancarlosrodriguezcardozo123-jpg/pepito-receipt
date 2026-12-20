@@ -7,7 +7,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEG, OUT, VOICE = sys.argv[1], sys.argv[2], sys.argv[3]
 SR = 44100
-MUSIC_OFS = .9  # song's first hit lands on "HAMBRE"
+MUSIC_OFS = float(os.environ.get('MUSIC_OFS', .9))  # song's first hit lands on "HAMBRE"
+# optional: repeat one bar of the song (start,end seconds) to make it longer, e.g. MUSIC_INSERT=6.456,8.593
+MUSIC_INSERT = os.environ.get('MUSIC_INSERT')
 tl = json.load(open(f'{SEG}/timeline.json'))
 TOTAL, CUTS, POPS, HITS = tl['total'], tl['cuts'], sorted({round(p, 2) for p in tl['pops']}), tl['hits']
 n = int(TOTAL * SR)
@@ -24,7 +26,14 @@ def add(buf, s, t, g=1.):
 def note(m): return 440 * 2 ** ((m - 69) / 12)
 def lowpass(x, k): return np.convolve(x, np.ones(k) / k, 'same')
 
-music = np.zeros(n); add(music, load(os.path.join(HERE, 'musica_alto.mp3')), MUSIC_OFS)
+song = load(os.path.join(HERE, 'musica_alto.mp3'))
+if MUSIC_INSERT:
+    b0, b1 = (int(float(x) * SR) for x in MUSIC_INSERT.split(','))
+    xf = int(.02 * SR); r = np.linspace(0, 1, xf)
+    head, bar, tail = song[:b1].copy(), song[b0:b1 + xf].copy(), song[b1:].copy()
+    bar[:xf] = head[-xf:] * (1 - r) + bar[:xf] * r  # smooth seam into the repeated bar
+    song = np.concatenate([head[:-xf], bar[:-xf], bar[-xf:] * (1 - r) + tail[:xf] * r, tail[xf:]])
+music = np.zeros(n); add(music, song, MUSIC_OFS)
 sfx = np.zeros(n)
 # impacts: sub thump + short crack
 for i, h in enumerate(HITS):

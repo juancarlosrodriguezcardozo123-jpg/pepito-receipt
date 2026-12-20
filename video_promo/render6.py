@@ -5,7 +5,7 @@ Uso: python3 render6.py <carpeta_segmentos> <salida.mp4> [tiempos para previsual
 """
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-_src = open(os.path.join(HERE, 'render5.py')).read()
+_src = open(os.path.join(HERE, os.environ.get('FX_BASE', 'render5.py'))).read()
 exec(_src[:_src.index("if __name__ == '__main__':")])
 from PIL import ImageChops
 import random
@@ -14,7 +14,7 @@ BEAT = 60 / 112
 RNG = random.Random(7)
 
 # ---------- impact moments (sticker landings and big words) ----------
-HITS = [.15, V(2.68), V(5.28) + .12, V(7.36) + .1, V(8.68) + .1, V(10.88) + .1, V(14.32) + .12,
+HITS = globals().get('HITS_FX') or [.15, V(2.68), V(5.28) + .12, V(7.36) + .1, V(8.68) + .1, V(10.88) + .1, V(14.32) + .12,
         V(19.28) + .1, V(23.48) + .1, V(26.94) + .12]
 
 def chroma(f, k):
@@ -89,13 +89,14 @@ def make_burst(t0, n, cx, cy, seed, a0=-math.pi, a1=0):
     for _ in range(n):
         w, h = r.randint(12, 22), r.randint(22, 38)
         sp = Image.new('RGBA', (w, h), r.choice(CONF_COL) + (255,))
-        ang = r.uniform(a0, a1); v = r.uniform(1700, 2700)
+        ang = r.uniform(a0, a1); v = r.uniform(1300, 2200)
         out.append(dict(t0=t0, sp=sp, x=cx, y=cy, vx=math.cos(ang) * v, vy=math.sin(ang) * v,
                         rot=r.uniform(0, 360), vr=r.uniform(-600, 600)))
     return out
 def cannons(t0, n, seed):  # two side confetti cannons shooting up and inward
     return make_burst(t0, n, -20, 1750, seed, -1.35, -.95) + make_burst(t0, n, W + 20, 1750, seed + 50, -2.19, -1.79)
-CONF = cannons(V(19.28), 22, 1) + cannons(V(23.48), 22, 2) + cannons(V(26.94), 35, 3)
+_ct = globals().get('CONF_T') or (V(19.28), V(23.48), V(26.94))
+CONF = cannons(_ct[0], 15, 1) + cannons(_ct[1], 15, 2) + cannons(_ct[2], 24, 3)
 def confetti(f, t):
     for c in CONF:
         dt = t - c['t0']
@@ -127,8 +128,15 @@ def fx_out(lt, d, t0):
     particles(f, t0 + lt, 1.)
     confetti(f, t0 + lt)
     return f
-FNS[:] = [fx_hook, fx_steamy('s_dough', .6, .7), fx_steamy('s_oven', .8, 1.), fx_steamy('s_racks', .8, 1.2),
-          fx_plain('s_truck'), fx_plain('s_shop', .4), fx_out]
+_style = globals().get('FX_STYLE') or {'s_dough': ('steam', .6, .7), 's_oven': ('steam', .8, 1.),
+                                       's_racks': ('steam', .8, 1.2), 's_shop': ('plain', .4, 0)}
+def _wrap(fn):
+    n = fn.__name__
+    if n == 's_hook': return fx_hook
+    if n == 's_out': return fx_out
+    kind, dens, st = _style.get(n, ('plain', .6, 0))
+    return fx_steamy(n, dens, st) if kind == 'steam' else fx_plain(n, dens)
+FNS[:] = [_wrap(fn) for fn in FNS]
 
 _render_base = render
 def render(t):
