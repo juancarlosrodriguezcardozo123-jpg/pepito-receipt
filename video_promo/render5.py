@@ -66,10 +66,10 @@ HOOK_Y = {0: 690, 1: 900, 2: 1070, 3: 1250}
 HOOK_X = {}
 for _r in range(4):  # lay each row out centered, words side by side
     ws = [w for w, r in HOOK_W if r == _r]
-    tot = sum(HOOK_L[w].width for w in ws) - 30 * (len(ws) - 1)
+    tot = sum(HOOK_L[w].width for w in ws) - 5 * (len(ws) - 1)
     x = W / 2 - tot / 2
     for w in ws:
-        HOOK_X[w] = x + HOOK_L[w].width / 2; x += HOOK_L[w].width - 30
+        HOOK_X[w] = x + HOOK_L[w].width / 2; x += HOOK_L[w].width - 5
 # scenes
 T_EN = bebas('EN', 64, GOLD, 14)
 T_LILI = script('Almojábanas Lili', 120)
