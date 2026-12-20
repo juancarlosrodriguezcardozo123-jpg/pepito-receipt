@@ -40,7 +40,7 @@ T4b = big('Listas para', 104, CREAM)
 T4c = big('el camino', 120)
 T4d = text_layer('¡perfectas para compartir en el viaje!', F_SERIF, 52, fill=CREAM)
 O1 = big('¡PÁSATE HOY!', 118)
-O2 = text_layer('y llévate las tuyas', F_SERIF, 66, fill=CREAM)
+O2 = text_layer('o haz tu pedido', F_SERIF, 66, fill=CREAM)
 O_LBL = text_layer('PEDIDOS  •  LLAMA O ESCRIBE', F_BOLD, 40, fill=GOLD, tracking=6)
 def phone_layer():
     num = text_layer('310 232 2809', F_BLACK, 100, fill=CREAM, tracking=3)
@@ -53,7 +53,7 @@ def phone_layer():
     lay.alpha_composite(ic, (0, (lay.height - D) // 2)); lay.alpha_composite(num, (D + 26, (lay.height - num.height) // 2 + 4))
     return lay
 O_PHONE = phone_layer()
-O_BTN = pill('HAZ TU PEDIDO', 60, tracking=6, padx=58, pady=26)
+O_BTN = pill('¡TE ESPERAMOS!', 60, tracking=6, padx=58, pady=26)
 O_TAG = text_layer('Almojábanas Lili  •  Una tradición llena de sabor', F_SEMI, 36, fill=CREAM)
 LOGO_BIG = with_shadow(logo_sized(540), 18, .65, (0, 16))
 RAYS = Image.new('RGBA', (1500, 1500), (0, 0, 0, 0))
@@ -71,39 +71,38 @@ def hl(f, lay, y, t_in, lt, t0, kind='pop', out=1e9):
 
 # ---------- scenes ----------
 def s_road(lt, d, t0):
-    img = seg_frame('road', int(lt * 30))
+    img = seg_frame('road', int(lt * 30 * .77))
     f = warm(kenburns(img, lt / d, 1.15, 1.0, .5, .45, .5, .5), 1.1).convert('RGBA')
     f.alpha_composite(G_BOTTOM)
-    hl(f, T1a, 1150, .25, lt, t0, 'drop')
-    hl(f, T1b, 1300, .6, lt, t0)
-    hl(f, T1c, 1440, 1.1, lt, t0, 'up')
+    hl(f, T1a, 1150, .45, lt, t0, 'drop')
+    hl(f, T1b, 1300, 2.35, lt, t0)
+    hl(f, T1c, 1440, 3.3, lt, t0, 'up')
     return f
 
 def s_shop(lt, d, t0):
     img = seg_frame('shop', int(lt * 30 * .85))
     f = warm(kenburns(img, lt / d, 1.05 * punch(lt), 1.15, .55, .45, .6, .45), 1.1).convert('RGBA')
     f.alpha_composite(G_BOTTOM)
-    hl(f, T2a, 1260, .3, lt, t0, 'up')
-    hl(f, T2b, 1390, .6, lt, t0)
+    hl(f, T2a, 1260, .15, lt, t0, 'up')
+    hl(f, T2b, 1390, .85, lt, t0)
     return f
 
 def s_rack(lt, d, t0):
-    img = seg_frame('rack', int(lt * 30 * 1.35))
+    img = seg_frame('rack', int(lt * 30 * 1.15))
     f = warm(kenburns(img, lt / d, 1.15 * punch(lt, .12), 1.05, .30, .5, .55, .5), 1.15).convert('RGBA')
     f.alpha_composite(G_BOTTOM)
-    hl(f, T3a, 1150, .25, lt, t0, 'right')
-    hl(f, T3b, 1300, .6, lt, t0)
-    hl(f, T3c, 1440, 1.0, lt, t0)
+    hl(f, T3a, 1150, .95, lt, t0, 'right')
+    hl(f, T3b, 1300, 2.35, lt, t0)
+    hl(f, T3c, 1440, 3.35, lt, t0)
     return f
 
 def s_bolsas(lt, d, t0):
     p = lt / d
     f = warm(kenburns(BOLSAS, p, 1.0 * punch(lt), 1.28, .47, .42, .5, .5), 1.1).convert('RGBA')
     f.alpha_composite(G_BOTTOM)
-    hl(f, T4a, 1180, .25, lt, t0, 'drop')
-    hl(f, T4b, 1330, .6, lt, t0, 'left')
-    hl(f, T4c, 1470, .9, lt, t0, 'right')
-    hl(f, T4d, 1620, 1.5, lt, t0, 'up')
+    hl(f, T4a, 1180, .3, lt, t0, 'drop')
+    hl(f, T4b, 1330, 1.4, lt, t0, 'left')
+    hl(f, T4c, 1470, 2.1, lt, t0, 'right')
     return f
 
 BG_O = None
@@ -120,17 +119,18 @@ def s_out(lt, d, t0):
     if p > 0:
         rl = LOGO_BIG.rotate(-360 * (1 - ease_out_cubic(p)), Image.BICUBIC)
         place(f, rl, W / 2, 470, clamp(p * 2.5), ease_out_back(p) * (1 + .025 * math.sin(lt * 3.2)))
-    hl(f, O1, 860, .45, lt, t0)
-    hl(f, O2, 990, .8, lt, t0, 'up')
-    hl(f, O_LBL, 1110, 1.2, lt, t0, 'up')
-    hl(f, O_PHONE, 1220, 1.4, lt, t0)
-    if lt > 1.9:
-        q = (lt - 1.9) / .55
-        place(f, O_BTN, W / 2, 1400, clamp(q * 2), ease_out_back(q) * (1 + .045 * math.sin((lt - 1.9) * 2 * math.pi * 1.3)))
-    hl(f, O_TAG, 1550, 2.4, lt, t0, 'up')
+    hl(f, O1, 860, .15, lt, t0)
+    hl(f, O2, 990, 1.45, lt, t0, 'up')
+    hl(f, O_LBL, 1110, 2.2, lt, t0, 'up')
+    hl(f, O_PHONE, 1220, 2.65, lt, t0)
+    if lt > 3.8:
+        q = (lt - 3.8) / .55
+        place(f, O_BTN, W / 2, 1400, clamp(q * 2), ease_out_back(q) * (1 + .045 * math.sin((lt - 3.8) * 2 * math.pi * 1.3)))
+    hl(f, O_TAG, 1550, 4.4, lt, t0, 'up')
     return f
 
-SCENES = [(s_road, 3.6, 'zoom'), (s_shop, 3.0, 'flash'), (s_rack, 4.2, 'circle'), (s_bolsas, 4.4, 'slide'), (s_out, 5.6, None)]
+# durations follow the narration (voice starts at 0.4 s)
+SCENES = [(s_road, 5.3, 'zoom'), (s_shop, 2.8, 'flash'), (s_rack, 5.15, 'circle'), (s_bolsas, 3.35, 'slide'), (s_out, 8.4, None)]
 TR = .4
 starts = []; t = 0
 for fn, d, tr in SCENES:
